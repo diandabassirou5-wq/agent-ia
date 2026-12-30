@@ -1,0 +1,14 @@
+llama-index-core>=0.14,<0.15
+llama-index-vector-stores-qdrant
+llama-index-embeddings-openai-like
+llama-index-llms-openai-like
+pymupdf>=1.24
+qdrant-client>=1.20,<1.22
+langgraph>=1.0,<2
+langchain-openai>=1.0,<2
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+trafilatura>=2,<3
+youtube-transcript-api>=1.0,<2
+streamlit>=1.40,<2
+python-multipart>=0.0.20

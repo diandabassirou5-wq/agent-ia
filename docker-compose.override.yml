@@ -1,0 +1,71 @@
+x-env: &env
+  OLLAMA_URL: http://host.docker.internal:11434
+  QDRANT_URL: http://qdrant:6333
+  REDIS_HOST: redis
+  LITELLM_URL: http://litellm:4000
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.112.3
+    command: ["--config", "/etc/litellm.yaml", "--port", "4000"]
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?definir LITELLM_MASTER_KEY dans .env}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    volumes:
+      - ./litellm_config.yaml:/etc/litellm.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: agent-ia-app
+    profiles: ["outils"]              # lancé seulement à la demande
+    volumes:
+      - .:/app
+    environment: *env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on: [qdrant, redis, litellm]
+
+  api:
+    image: agent-ia-app
+    command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"         # accessible depuis cette machine seulement
+    volumes:
+      - .:/app
+    environment: *env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on: [qdrant, redis, litellm]
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.voix
+    image: agent-ia-voix
+    command: ["streamlit", "run", "app/interface.py", "--server.address=0.0.0.0",
+              "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]
+    ports:
+      - "127.0.0.1:8501:8501"         # accessible depuis cette machine seulement
+    volumes:
+      - ./app:/app/app:ro             # l'interface n'a accès ni à .env ni à data/
+    environment:
+      API_URL: http://api:8000
+      STREAMLIT_THEME_BASE: light
+      STREAMLIT_THEME_PRIMARY_COLOR: "#1C6FB8"
+      STREAMLIT_THEME_BACKGROUND_COLOR: "#F4F7FB"
+      STREAMLIT_THEME_SECONDARY_BACKGROUND_COLOR: "#FFFFFF"
+      STREAMLIT_THEME_TEXT_COLOR: "#14263D"
+      STREAMLIT_THEME_SIDEBAR_BACKGROUND_COLOR: "#0B1F36"
+      STREAMLIT_THEME_SIDEBAR_SECONDARY_BACKGROUND_COLOR: "#163252"
+      STREAMLIT_THEME_SIDEBAR_TEXT_COLOR: "#E6EEF8"
+      STREAMLIT_THEME_SIDEBAR_PRIMARY_COLOR: "#3E95DD"
+      STREAMLIT_THEME_SIDEBAR_BORDER_COLOR: "#2C4C70"
+      STREAMLIT_CLIENT_TOOLBAR_MODE: minimal
+    depends_on: [api]
+    restart: unless-stopped

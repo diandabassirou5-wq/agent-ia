@@ -1,0 +1,25 @@
+model_list:
+  - model_name: chat                      # nom utilisé par l'application
+    litellm_params:
+      model: ollama_chat/qwen3:8b
+      api_base: http://host.docker.internal:11434
+      num_ctx: 8192
+      think: false
+      temperature: 0
+      timeout: 600
+  - model_name: embed
+    litellm_params:
+      model: ollama/qwen3-embedding:0.6b
+      api_base: http://host.docker.internal:11434
+  # Option API externe (vos questions et extraits QUITTERAIENT votre machine) :
+  # - model_name: chat-externe
+  #   litellm_params:
+  #     model: openai/<nom-du-modele>
+  #     api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  telemetry: false
+  drop_params: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
